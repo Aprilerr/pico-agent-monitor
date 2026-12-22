@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="36dp"
+    android:height="36dp"
+    android:viewportWidth="112"
+    android:viewportHeight="112">
+    <!-- Dark-translucent mode foreground: Luminous light Antigravity official mark -->
+    <path
+        android:pathData="M89.6992,93.695C94.3659,97.195 101.366,94.8617 94.9492,88.445C75.6992,69.7783 79.7825,18.445 55.8659,18.445C31.9492,18.445 36.0325,69.7783 16.7825,88.445C9.78251,95.445 17.3658,97.195 22.0325,93.695C40.1159,81.445 38.9492,59.8617 55.8659,59.8617C72.7825,59.8617 71.6159,81.445 89.6992,93.695Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="18"
+                android:startY="20"
+                android:endX="94"
+                android:endY="94">
+                <item android:offset="0.0" android:color="#F8FAFC" />
+                <item android:offset="0.65" android:color="#E0F2FE" />
+                <item android:offset="1.0" android:color="#93C5FD" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

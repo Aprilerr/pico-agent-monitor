@@ -1,0 +1,14 @@
+{
+  "name": "pico-agent-monitor-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "LAN host bridge that monitors Antigravity and dsh (DeepSeek Harness) conversation states for PICO Space Pro.",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/bridge.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

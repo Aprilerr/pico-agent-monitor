@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="56dp"
+    android:height="56dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <!-- Background Layer (Z=0): Soft Frosted White Medallion -->
+    <path
+        android:pathData="M28,2 A26,26 0 1,1 27.99,2 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#BFFFFFFF">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="20"
+                android:centerY="18"
+                android:gradientRadius="36">
+                <item android:offset="0.0" android:color="#FCFFFFFF" />
+                <item android:offset="1.0" android:color="#F2E5ECF7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

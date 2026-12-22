@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="56dp"
+    android:height="56dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <!-- Background Layer (Z=0): Deep Ocean Blue-Indigo Medallion -->
+    <path
+        android:pathData="M28,2 A26,26 0 1,1 27.99,2 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#8C4D6BFE">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="20"
+                android:centerY="18"
+                android:gradientRadius="36">
+                <item android:offset="0.0" android:color="#F527408B" />
+                <item android:offset="1.0" android:color="#FA131E42" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

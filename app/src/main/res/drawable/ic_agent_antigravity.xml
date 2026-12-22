@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Outer orbital ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M24,6 A18,18 0 1,1 23.99,6 Z"
+        android:strokeWidth="2.2"
+        android:strokeColor="#60A5FA"
+        android:strokeAlpha="0.85" />
+    <!-- Antigravity stylized upward A / gravity prism -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M24,11 L35.5,34.5 L30.6,34.5 L27.9,28.8 L20.1,28.8 L17.4,34.5 L12.5,34.5 Z M24,19.4 L21.7,24.6 L26.3,24.6 Z" />
+    <!-- Floating apex dot -->
+    <path
+        android:fillColor="#93C5FD"
+        android:pathData="M24,7.5 A2.3,2.3 0 1,1 23.99,7.5 Z" />
+</vector>
