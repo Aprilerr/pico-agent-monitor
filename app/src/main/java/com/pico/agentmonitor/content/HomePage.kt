@@ -300,14 +300,16 @@ private fun LocalizedSnowfallCanvas(
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        if (w <= 0f || h <= 0f) return@Canvas
+        if (w <= 6f || h <= 6f) return@Canvas
 
+        val margin = 2f.coerceAtMost(w * 0.25f)
+        val maxX = (w - margin).coerceAtLeast(margin)
         val snowColor = if (isDark) Color(0xFFF2F8FF) else Color.White
         flakes.forEach { f ->
             val progress = (f.yOffset + phase * f.speedMultiplier) % 1f
             val y = progress * h
             val driftPx = sin((progress * 2.0 * PI) + f.driftPhase).toFloat() * f.driftAmplitudeDp.dp.toPx()
-            val x = (f.xFraction * w + driftPx).coerceIn(2f, w - 2f)
+            val x = (f.xFraction * w + driftPx).coerceIn(margin, maxX)
             // Soft fade-in near top, brightest right before landing on the surface, gentle melt at very bottom
             val edgeAlpha = when {
                 progress < 0.16f -> progress / 0.16f
@@ -359,6 +361,7 @@ private fun ChristmasCardSnowContainer(
                 ) {
                     val w = size.width
                     val h = size.height
+                    if (w <= 2f || h <= 2f) return@Canvas
                     val drift = Path().apply {
                         moveTo(0f, h * 0.55f)
                         quadraticTo(w * 0.24f, 0f, w * 0.48f, h * 0.30f)
@@ -542,7 +545,7 @@ private fun FramelessLayeredLogo(
         contentAlignment = Alignment.BottomCenter,
     ) {
         // When popover card is collapsed, snow falls ONLY directly onto each circular Logo
-        if (showSnowOnLogo) {
+        if (showSnowOnLogo && !isDismissing) {
             LocalizedSnowfallCanvas(
                 flakeCount = 7,
                 seed = item.compositeKey.hashCode(),
