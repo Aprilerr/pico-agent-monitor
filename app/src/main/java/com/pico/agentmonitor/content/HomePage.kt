@@ -3,6 +3,7 @@ package com.pico.agentmonitor.content
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -19,6 +20,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -60,8 +62,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -96,6 +100,9 @@ import com.pico.spatial.ui.graphics.SpatialHoverStyle
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 
 private data class VisionGlassPalette(
     val isDark: Boolean,
@@ -179,6 +186,7 @@ fun HomePage() {
     val inspectedItem = controller.activeInspectionItem()
     val showSettingsPopover =
         controller.showSettings || (!controller.hasAnyConnectedHost && controller.snapshot.items.isEmpty())
+    val isAnyPopoverOpen = showSettingsPopover || inspectedItem != null
 
     var renderedItem by remember { mutableStateOf<MonitoredConversation?>(null) }
     LaunchedEffect(inspectedItem) {
@@ -190,18 +198,27 @@ fun HomePage() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FramelessLogoDockRow(controller = controller, palette = palette)
+        FramelessLogoDockRow(
+            controller = controller,
+            palette = palette,
+            showSnowOnLogos = controller.christmasEnabled && !isAnyPopoverOpen,
+        )
 
         AnimatedVisibility(
             visible = showSettingsPopover,
             enter = springPopoverEnter(),
             exit = springPopoverExit(),
         ) {
-            AppleSettingsPopover(controller = controller, palette = palette)
+            ChristmasCardSnowContainer(
+                enabled = controller.christmasEnabled,
+                isDark = palette.isDark,
+            ) {
+                AppleSettingsPopover(controller = controller, palette = palette)
+            }
         }
 
         AnimatedVisibility(
@@ -221,16 +238,157 @@ fun HomePage() {
                     },
                     label = "popover-switch",
                 ) { current ->
-                    AppleSessionDetailPopover(
-                        item = current,
-                        palette = palette,
-                        onAcknowledge = { controller.acknowledgeConversation(current) },
-                        onClose = { controller.pinnedKey = null },
+                    ChristmasCardSnowContainer(
+                        enabled = controller.christmasEnabled,
+                        isDark = palette.isDark,
+                    ) {
+                        AppleSessionDetailPopover(
+                            item = current,
+                            palette = palette,
+                            onAcknowledge = { controller.acknowledgeConversation(current) },
+                            onClose = { controller.pinnedKey = null },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class SnowFlakeSpec(
+    val xFraction: Float,
+    val yOffset: Float,
+    val radiusDp: Float,
+    val speedMultiplier: Float,
+    val driftAmplitudeDp: Float,
+    val driftPhase: Float,
+    val maxAlpha: Float,
+)
+
+private fun buildSnowFlakes(count: Int, seed: Int): List<SnowFlakeSpec> = List(count) { i ->
+    val h = abs((i + 1) * 7919 + seed * 104729)
+    SnowFlakeSpec(
+        xFraction = ((i + 0.5f) / count + (((h % 100) / 100f) - 0.5f) * (0.6f / count)).coerceIn(0.05f, 0.95f),
+        yOffset = ((h / 7) % 100) / 100f,
+        radiusDp = 1.4f + ((h / 13) % 4) * 0.55f,
+        speedMultiplier = 1f + ((h / 29) % 2),
+        driftAmplitudeDp = 2.5f + ((h / 43) % 5),
+        driftPhase = (((h / 59) % 628) / 100f),
+        maxAlpha = 0.55f + ((h / 71) % 4) * 0.11f,
+    )
+}
+
+@Composable
+private fun LocalizedSnowfallCanvas(
+    flakeCount: Int,
+    seed: Int,
+    isDark: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val flakes = remember(flakeCount, seed) { buildSnowFlakes(flakeCount, seed) }
+    val infiniteTransition = rememberInfiniteTransition(label = "localized-snow-$seed")
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4800, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "snow-phase",
+    )
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return@Canvas
+
+        val snowColor = if (isDark) Color(0xFFF2F8FF) else Color.White
+        flakes.forEach { f ->
+            val progress = (f.yOffset + phase * f.speedMultiplier) % 1f
+            val y = progress * h
+            val driftPx = sin((progress * 2.0 * PI) + f.driftPhase).toFloat() * f.driftAmplitudeDp.dp.toPx()
+            val x = (f.xFraction * w + driftPx).coerceIn(2f, w - 2f)
+            // Soft fade-in near top, brightest right before landing on the surface, gentle melt at very bottom
+            val edgeAlpha = when {
+                progress < 0.16f -> progress / 0.16f
+                progress > 0.88f -> (1f - progress) / 0.12f
+                else -> 1f
+            }
+            drawCircle(
+                color = snowColor.copy(alpha = (f.maxAlpha * edgeAlpha).coerceIn(0f, 1f)),
+                radius = f.radiusDp.dp.toPx(),
+                center = Offset(x, y),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChristmasCardSnowContainer(
+    enabled: Boolean,
+    isDark: Boolean,
+    content: @Composable () -> Unit,
+) {
+    if (!enabled) {
+        content()
+        return
+    }
+
+    Box(
+        modifier = Modifier.widthIn(min = 320.dp, max = 500.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // Snow falls ONLY directly above the expanded popover card
+            LocalizedSnowfallCanvas(
+                flakeCount = 18,
+                seed = 2026,
+                isDark = isDark,
+                modifier = Modifier
+                    .fillMaxWidth(0.92f)
+                    .height(26.dp),
+            )
+            Box(contentAlignment = Alignment.TopCenter) {
+                content()
+                // Soft settled snow drift resting along the top edge of the card
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth(0.86f)
+                        .height(6.dp)
+                        .offset(y = (-1).dp),
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    val drift = Path().apply {
+                        moveTo(0f, h * 0.55f)
+                        quadraticTo(w * 0.24f, 0f, w * 0.48f, h * 0.30f)
+                        quadraticTo(w * 0.74f, 0f, w, h * 0.55f)
+                        quadraticTo(w * 0.74f, h, w * 0.48f, h * 0.78f)
+                        quadraticTo(w * 0.24f, h, 0f, h * 0.55f)
+                        close()
+                    }
+                    drawPath(
+                        path = drift,
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0f),
+                                Color(0xFFF2F9FF).copy(alpha = 0.85f),
+                                Color.White.copy(alpha = 0.94f),
+                                Color(0xFFE4F2FF).copy(alpha = 0.82f),
+                                Color.White.copy(alpha = 0f),
+                            ),
+                        ),
                     )
                 }
             }
         }
     }
+}
+
+private fun pickChristmasHatRes(compositeKey: String): Int = when (abs(compositeKey.hashCode()) % 3) {
+    0 -> R.drawable.ic_christmas_hat_a
+    1 -> R.drawable.ic_christmas_hat_b
+    else -> R.drawable.ic_christmas_hat_c
 }
 
 private fun springPopoverEnter() =
@@ -257,6 +415,7 @@ private fun springPopoverExit() =
 private fun FramelessLogoDockRow(
     controller: MonitorController,
     palette: VisionGlassPalette,
+    showSnowOnLogos: Boolean,
 ) {
     val items = controller.snapshot.items
 
@@ -269,6 +428,7 @@ private fun FramelessLogoDockRow(
             AppleIdlePill(
                 connectionState = controller.overallConnectionState,
                 hostName = controller.primaryHostName,
+                christmasEnabled = controller.christmasEnabled,
                 palette = palette,
                 onClick = { controller.showSettings = !controller.showSettings },
             )
@@ -276,13 +436,15 @@ private fun FramelessLogoDockRow(
             LazyRow(
                 modifier = Modifier.weight(1f, fill = false),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
             ) {
                 items(items = items, key = { it.compositeKey }) { item ->
                     val isDismissing = item.compositeKey in controller.dismissingKeys
                     FramelessLayeredLogo(
                         item = item,
                         palette = palette,
+                        christmasEnabled = controller.christmasEnabled,
+                        showSnowOnLogo = showSnowOnLogos,
                         isSelected = controller.pinnedKey == item.compositeKey || controller.hoveredKey == item.compositeKey,
                         isDismissing = isDismissing,
                         onHoverChanged = { hovered ->
@@ -308,6 +470,8 @@ private fun FramelessLogoDockRow(
 private fun FramelessLayeredLogo(
     item: MonitoredConversation,
     palette: VisionGlassPalette,
+    christmasEnabled: Boolean,
+    showSnowOnLogo: Boolean,
     isSelected: Boolean,
     isDismissing: Boolean,
     onHoverChanged: (Boolean) -> Unit,
@@ -346,11 +510,13 @@ private fun FramelessLayeredLogo(
         AgentKind.DSH -> if (palette.isDark) R.drawable.ic_agent_dsh_fg_light else R.drawable.ic_agent_dsh_fg_dark
         else -> if (palette.isDark) R.drawable.ic_agent_antigravity_fg_light else R.drawable.ic_agent_antigravity_fg_dark
     }
+    val hatRes = remember(item.compositeKey) { pickChristmasHatRes(item.compositeKey) }
+    val slotHeight = if (christmasEnabled) 82.dp else 64.dp
 
     Box(
         modifier = Modifier
             .width(slotWidth)
-            .height(64.dp)
+            .height(slotHeight)
             .graphicsLayer(
                 alpha = dismissAlpha,
                 scaleX = dismissScale,
@@ -373,10 +539,24 @@ private fun FramelessLayeredLogo(
             }
             .hoverable(interactionSource = interactionSource)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.BottomCenter,
     ) {
+        // When popover card is collapsed, snow falls ONLY directly onto each circular Logo
+        if (showSnowOnLogo) {
+            LocalizedSnowfallCanvas(
+                flakeCount = 7,
+                seed = item.compositeKey.hashCode(),
+                isDark = palette.isDark,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .width(58.dp)
+                    .height(34.dp),
+            )
+        }
+
         Box(
             modifier = Modifier
+                .padding(bottom = 5.dp)
                 .size(54.dp)
                 .visionProGlass(
                     shape = CircleShape,
@@ -409,6 +589,25 @@ private fun FramelessLayeredLogo(
             }
         }
 
+        // Cute random Christmas hat (A / B / C) hugging the circular top rim!
+        if (christmasEnabled) {
+            Image(
+                painter = painterResource(id = hatRes),
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = 7.dp)
+                    .width(56.dp)
+                    .height(29.dp)
+                    .spatialHoverEffect { context ->
+                        animation(hoverSpring(dampingRatio = 0.65f, stiffness = 950f, delayMillis = 0)) {
+                            scale(if (context.isActive) 1.10f else 1f, origin = TransformOrigin.Center)
+                            offset(x = 0.dp, y = if (context.isActive) (-3).dp else 0.dp)
+                        }
+                    },
+            )
+        }
+
         if (item.status == MonitorStatus.RUNNING) {
             val infiniteTransition = rememberInfiniteTransition(label = "running-pulse")
             val pulseAlpha by infiniteTransition.animateFloat(
@@ -439,7 +638,7 @@ private fun FramelessLayeredLogo(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = (-1).dp, y = 1.dp)
+                    .offset(x = (-1).dp, y = if (christmasEnabled) 22.dp else 1.dp)
                     .size(14.dp)
                     .spatialHoverEffect { context ->
                         animation(hoverSpring(dampingRatio = 0.65f, stiffness = 1000f, delayMillis = 0)) {
@@ -616,6 +815,7 @@ private fun AppleSessionDetailPopover(
 private fun AppleIdlePill(
     connectionState: ConnectionState,
     hostName: String?,
+    christmasEnabled: Boolean,
     palette: VisionGlassPalette,
     onClick: () -> Unit,
 ) {
@@ -626,7 +826,11 @@ private fun AppleIdlePill(
         ConnectionState.IDLE -> palette.textTertiary
     }
     val text = when (connectionState) {
-        ConnectionState.CONNECTED -> "${hostName ?: "局域网"} · 静默监听中"
+        ConnectionState.CONNECTED -> if (christmasEnabled) {
+            "❄ ${hostName ?: "局域网"} · 圣诞静默监听中"
+        } else {
+            "${hostName ?: "局域网"} · 静默监听中"
+        }
         ConnectionState.CONNECTING -> "正在连接宿主机…"
         ConnectionState.ERROR -> "未连接宿主机 · 点击配置"
         ConnectionState.IDLE -> "点击配置局域网宿主机"
@@ -809,16 +1013,22 @@ private fun AppleSettingsPopover(
             }
         }
 
-        // Connected / configured PC hosts list (multi-IP support)
-        if (controller.hostStatuses.isNotEmpty()) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(controller.hostStatuses, key = { it.config.baseUrl }) { hostStatus ->
-                    HostEndpointChip(
-                        status = hostStatus,
-                        palette = palette,
-                        onRemove = { controller.removeHost(hostStatus.config.baseUrl) },
-                    )
-                }
+        // Connected / configured PC hosts list (multi-IP support) + Christmas snow toggle
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(controller.hostStatuses, key = { it.config.baseUrl }) { hostStatus ->
+                HostEndpointChip(
+                    status = hostStatus,
+                    palette = palette,
+                    onRemove = { controller.removeHost(hostStatus.config.baseUrl) },
+                )
+            }
+            item(key = "christmas-toggle") {
+                GlassPillAction(
+                    label = if (controller.christmasEnabled) "❄ 圣诞飘雪：开" else "❄ 圣诞飘雪：关",
+                    palette = palette,
+                    selected = controller.christmasEnabled,
+                    onClick = { controller.toggleChristmasMode() },
+                )
             }
         }
 

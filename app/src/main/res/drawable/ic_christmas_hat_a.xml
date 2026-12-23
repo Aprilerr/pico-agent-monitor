@@ -1,0 +1,55 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="62dp"
+    android:height="34dp"
+    android:viewportWidth="62"
+    android:viewportHeight="34">
+    <!-- Option A: Chubby Low-Profile Fluffy Cloud-Brim Santa Hat -->
+    <path
+        android:fillColor="#3D000000"
+        android:pathData="M13,27 Q31,19.5 49,27 Q48,30 45,29.5 Q31,23.5 17,29.5 Q14,30 13,27 Z" />
+    <path android:pathData="M14,23 C14.5,11.5 23,5.5 33,6.5 C42,7.4 47.5,13.5 48.5,23 Q31,17 14,23 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="18"
+                android:startY="4"
+                android:endX="46"
+                android:endY="28">
+                <item android:offset="0.0" android:color="#FF5A5F" />
+                <item android:offset="0.55" android:color="#E62E3D" />
+                <item android:offset="1.0" android:color="#B91C2C" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#D92638"
+        android:pathData="M23,9 C14,7.5 8,12.5 8,18.5 C11,19.5 14.5,18 16.5,15 Z" />
+    <path
+        android:fillColor="#80FFC2C4"
+        android:pathData="M24,11.5 C28,8.8 34.5,9 38.5,12 C34.5,11 28.5,11 24,11.5 Z" />
+    <!-- Fluffy cloud white fur puffs -->
+    <path android:fillColor="#F4F8FC" android:pathData="M14.5,19.7 A4.8,4.8 0 1,0 14.5,29.3 A4.8,4.8 0 1,0 14.5,19.7 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M21.5,16.5 A5.3,5.3 0 1,0 21.5,27.1 A5.3,5.3 0 1,0 21.5,16.5 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M29.5,14.8 A5.6,5.6 0 1,0 29.5,26.0 A5.6,5.6 0 1,0 29.5,14.8 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M37.5,15.8 A5.4,5.4 0 1,0 37.5,26.6 A5.4,5.4 0 1,0 37.5,15.8 Z" />
+    <path android:fillColor="#F0F6FC" android:pathData="M44.8,18.7 A4.9,4.9 0 1,0 44.8,28.5 A4.9,4.9 0 1,0 44.8,18.7 Z" />
+    <!-- Mini holly leaves & berry -->
+    <path android:fillColor="#22C55E" android:pathData="M38.8,20.8 C39.6,18.7 42.2,17.8 44.8,18.4 C44.2,20.5 41.6,21.5 38.8,20.8 Z" />
+    <path android:fillColor="#16A34A" android:pathData="M42.8,19.8 C45.2,19.4 47.6,20.6 48.3,22.4 C45.9,22.8 43.5,21.6 42.8,19.8 Z" />
+    <path android:fillColor="#FF3B30" android:pathData="M43.5,19.2 A2.0,2.0 0 1,0 43.5,23.2 A2.0,2.0 0 1,0 43.5,19.2 Z" />
+    <!-- Chubby fluffy pom-pom -->
+    <path android:pathData="M7.8,13.2 A6.0,6.0 0 1,0 7.8,25.2 A6.0,6.0 0 1,0 7.8,13.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="6.2"
+                android:centerY="17.2"
+                android:gradientRadius="7.8">
+                <item android:offset="0.0" android:color="#FFFFFF" />
+                <item android:offset="0.7" android:color="#F2F7FC" />
+                <item android:offset="1.0" android:color="#D5E3F2" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

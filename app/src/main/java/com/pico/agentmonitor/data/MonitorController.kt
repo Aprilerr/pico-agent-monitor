@@ -42,6 +42,9 @@ class MonitorController(
     var themePreference by mutableStateOf(prefs.getString(KEY_THEME_PREF, "dark") ?: "dark")
         private set
 
+    var christmasEnabled by mutableStateOf(prefs.getBoolean(KEY_CHRISTMAS_ENABLED, true))
+        private set
+
     private val hostJobs = mutableMapOf<String, Job>()
     private val hostSnapshots = mutableMapOf<String, List<MonitoredConversation>>()
     private var discoveryJob: Job? = null
@@ -67,6 +70,11 @@ class MonitorController(
     fun setThemeMode(mode: String) {
         themePreference = mode
         prefs.edit().putString(KEY_THEME_PREF, mode).apply()
+    }
+
+    fun toggleChristmasMode() {
+        christmasEnabled = !christmasEnabled
+        prefs.edit().putBoolean(KEY_CHRISTMAS_ENABLED, christmasEnabled).apply()
     }
 
     fun start() {
@@ -373,6 +381,7 @@ class MonitorController(
         private const val KEY_TOKEN = "bridge_token"
         private const val KEY_ENDPOINTS_JSON = "bridge_endpoints_json"
         private const val KEY_THEME_PREF = "glass_theme_pref"
+        private const val KEY_CHRISTMAS_ENABLED = "christmas_snow_enabled"
 
         private fun detectDefaultBaseUrl(): String {
             val model = Build.MODEL.orEmpty().lowercase()
